@@ -204,7 +204,7 @@ jobs:
           bash darwin/userland/metal.sh
           bash darwin/userland/root26-darwin.sh
           LAUNCHDAEMONS="$IOS/jobs26" WORK="$IOS/image-tree-ipad" \
-            python3 darwin/tools/mkimage26.py --prune --metal "$NABU_OUTPUT/system.img"
+            python3 darwin/tools/mkimage26.py --metal "$NABU_OUTPUT/system.img"
           test -s "$NABU_OUTPUT/system.img"
           if [ "$JB" = 1 ]; then
             for path in /Applications/Sileo.app/Info.plist /Applications/TrollStore.app/TrollStore /jb/usr/lib/libellekit.dylib; do
