@@ -150,7 +150,7 @@ if [ "$DO_APFS" -eq 1 ]; then
 	(
 		source "$REPO/darwin/userland/env.sh"
 		LAUNCHDAEMONS="$IOS/jobs26" WORK="$IOS/image-tree-ipad" \
-			python3 "$REPO/darwin/tools/mkimage26.py" --prune --metal "$REPO/build/system27-ipad.apfs"
+			python3 "$REPO/darwin/tools/mkimage26.py" --metal "$REPO/build/system27-ipad.apfs"
 	)
 fi
 
