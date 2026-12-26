@@ -188,6 +188,7 @@ jobs:
             printf '%s  %s\n' 144dc741d1b74d582c861e6ed504ddced3745724e216e3de79ab7d37b27d0551 "$archive" | sha256sum -c --quiet
             bash components/tweaks/tools/build-trollinstall.sh
           fi
+          echo '=== STAGE: inj26.sh ==='
           BUILD=24B119 PRODUCT=iPad12,1 bash darwin/userland/inj26.sh
           python3 - "$IOS/obj" <<'PY'
           import struct
@@ -202,9 +203,12 @@ jobs:
                   raise SystemExit(f"{path}: expected versioned arm64e ABI v0, got subtype {subtype:#010x}")
               print(f"{name}: verified versioned arm64e ABI v0")
           PY
-          bash darwin/userland/metal.sh
-          bash darwin/userland/root26-darwin.sh
+          echo '=== STAGE: metal.sh ==='
+          bash -x darwin/userland/metal.sh
+          echo '=== STAGE: root26-darwin.sh ==='
+          bash -x darwin/userland/root26-darwin.sh
           LAUNCHDAEMONS="$IOS/jobs26" WORK="$IOS/image-tree-ipad" \
+          echo '=== STAGE: mkimage26.py ==='
             python3 darwin/tools/mkimage26.py --prune --metal "$NABU_OUTPUT/system.img"
           test -s "$NABU_OUTPUT/system.img"
           if [ "$JB" = 1 ]; then
