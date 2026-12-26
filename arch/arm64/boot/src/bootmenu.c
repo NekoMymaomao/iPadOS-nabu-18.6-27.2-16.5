@@ -34,7 +34,7 @@ enum boot_menu_choice {
 };
 
 static const char *const boot_menu_items[BOOT_MENU_COUNT] = {
-	"HAKIOS", "RESET DATA", "CHARGING", "FASTBOOT", "POWER OFF", "ANDROID"
+	"HAKIOS", "重置数据", "充电", "快速启动", "关机", "安卓"
 };
 
 #define BOOT_ANDROID_REBOOT 2
@@ -109,10 +109,7 @@ boot_android_start(void)
 static uint32_t
 boot_menu_text_width(const char *t, uint32_t scale)
 {
-	uint32_t n = 0;
-
-	while (t[n] != 0) n++;
-	return n * 6 * scale;
+	return offmode_text_width(t, scale);
 }
 
 static void
@@ -193,7 +190,7 @@ boot_menu_draw(int selected)
 		offmode_text(boot_menu_items[i], cx - w / 2, y, scale, color);
 	}
 	y += line;
-	boot_menu_center("VOL+/VOL- MOVE   POWER SELECT", y, scale, grey);
+	boot_menu_center("音量键移动  电源键确认", y, scale, grey);
 }
 
 static struct smb5_chan

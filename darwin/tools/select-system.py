@@ -80,7 +80,9 @@ AUDIO = ('Library/Audio/Plug-Ins/', 'Library/Audio/Tunings/',
          'System/Library/Audio/UISounds/', 'Library/Ringtones/',
          'System/Library/Audio/Plug-Ins/HAL/AirPlayHalogen.driver/')
 SKIP_AUDIO = ('System/Library/Audio/UISounds/nano/',)
-KEEP_LANG = ('en', 'Base', 'English', 'en_US', 'en_GB')
+KEEP_LANG = ('en', 'Base', 'English', 'en_US', 'en_GB',
+              'zh', 'zh-CN', 'zh_CN', 'zh-Hans', 'zh-Hans-CN', 'zh-Hans_CN',
+              'zh-Hant', 'zh-TW', 'zh_TW', 'zh-HK', 'zh_HK', 'Chinese')
 
 def entries(listing):
     """Yield one dict per entry of a 7z technical listing."""

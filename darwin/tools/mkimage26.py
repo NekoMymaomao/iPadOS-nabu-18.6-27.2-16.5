@@ -83,7 +83,9 @@ PRUNED_FRAMEWORK_RESOURCES = ('System/Library/PrivateFrameworks/iWorkImport.fram
 EMOJI = 'System/Library/Fonts/CoreAddition/AppleColorEmoji-160px.ttc'
 KEPT_FILES = ('System/Library/PrivateFrameworks/AppIntentSchemas.framework/AppIntentSchemas.sqlite',
               'System/Library/Frameworks/QuartzCore.framework/default.metallib')
-LOCTABLE_KEEP = ('en', 'Base', 'English', 'en_US', 'en_GB')
+LOCTABLE_KEEP = ('en', 'Base', 'English', 'en_US', 'en_GB',
+                 'zh', 'zh-CN', 'zh_CN', 'zh-Hans', 'zh-Hans-CN', 'zh-Hans_CN',
+                 'zh-Hant', 'zh-TW', 'zh_TW', 'zh-HK', 'zh_HK', 'Chinese')
 MPS = 'System/Library/Frameworks/MetalPerformanceShaders.framework/Frameworks/'
 METAL_FILES = tuple(MPS + f'{name}.framework/default.metallib' for name in ('MPSCore', 'MPSImage', 'MPSFunctions')) + \
     tuple(f'System/Library/PrivateFrameworks/RenderBox.framework/{name}.metallib' for name in ('default', 'archive'))
@@ -118,7 +120,7 @@ def trim_emoji():
     os.replace(tmp, path)
 
 def trim_loctable(src, dst):
-    """a .loctable with only the English and Base localizations (and its Loc* keys); False if it is not one"""
+    """a .loctable with only the English/Chinese and Base localizations (and its Loc* keys); False if it is not one"""
     import plistlib
     try:
         with open(src, 'rb') as f:
@@ -211,14 +213,16 @@ def selection(minimal):
 
 def english_lprojs():
     """
-    The English LANGUAGE.lproj directories of the bundles that went in, made where they are missing. Since iOS
+    The English/Chinese LANGUAGE.lproj directories of the bundles that went in, made where they are missing. Since iOS
     16 most bundles keep every language's strings in one .loctable file, and the .lproj directories beside it are
     empty: they are only how CoreFoundation knows which languages the bundle has. A walk of files never meets
     an empty directory, so they were not in the image, and every string of such a bundle came out as its key --
     SpringBoard's low battery alert said LOW_BATT_TITLE, ENABLE_LOW_POWER and CLOSE (select-system.py made
     them for 16.5's image: KEEP_LANG).
     """
-    keep = ('en', 'Base', 'English', 'en_US', 'en_GB')
+    keep = ('en', 'Base', 'English', 'en_US', 'en_GB',
+            'zh', 'zh-CN', 'zh_CN', 'zh-Hans', 'zh-Hans-CN', 'zh-Hans_CN',
+            'zh-Hant', 'zh-TW', 'zh_TW', 'zh-HK', 'zh_HK', 'Chinese')
     made = 0
     for dp, dn, fns in os.walk(ROOT):
         for name in dn:
@@ -664,7 +668,7 @@ def main():
         if name.endswith(('.symbols', '.atlas')):
             continue
         os.link(os.path.join(CACHE, name), os.path.join(WORK, CACHE_DIR, name))
-    print(f'mkimage26: {len(chosen)} files ({stripped} arm64e Mach-Os rewritten by pacstrip), {lprojs} empty English '
+    print(f'mkimage26: {len(chosen)} files ({stripped} arm64e Mach-Os rewritten by pacstrip), {lprojs} empty English/Chinese '
           f'.lproj directories, cache from {CACHE}')
     subprocess.run([sys.executable, APFS, '-z', '-o', out[0], 'System=' + WORK], check=True)
     if os.path.getsize(out[0]) > 0xffffffff:
