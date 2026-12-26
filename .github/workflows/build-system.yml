@@ -40,6 +40,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     env:
+      APPLE_ID: '0'
       BOARD: nabu
       TOOLCHAIN: cctools
       WALLPAPER: ${{ inputs.wallpaper || 'os' }}
