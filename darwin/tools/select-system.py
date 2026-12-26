@@ -59,6 +59,11 @@ DATA_FRAMEWORKS = tuple(f'System/Library/{name}.framework/' for name in (
 SKIP_APP_EXT = ('.mov', '.mp4', '.m4a', '.caf', '.wav', '.heic', '.aiff', '.metallib', '.scnz', '.usdz')
 MAX_ASSET_CATALOG = 4 << 20
 MAX_FONT = 25 << 20
+# iOS 18 dropped /System/Library/Fonts/LanguageSupport/PingFang.ttc: the Chinese UI font is
+# now the private PingFangUI.ttc (Apple's HVF 'hvgl' outlines), which ships inside
+# FontServices.framework (or a cryptex) and is far over the per-file size limits below.
+# It has to be asked for by name, or the Chinese UI renders as empty boxes.
+CJK_FONT = re.compile(r'(^|/)PingFang[^/]*\.(ttc|otf|ttf)$')
 TRIMMED_FONTS = ('System/Library/Fonts/CoreAddition/AppleColorEmoji-160px.ttc',
                  'System/Library/Fonts/LanguageSupport/PingFang.ttc',
                  # 26/27: the Chinese UI font left Fonts/LanguageSupport for FontServices' CorePrivate
@@ -123,6 +128,8 @@ FACE_MODELS = re.compile(r'System/Library/Frameworks/Vision\.framework/(anodv[45
     if os.environ.get('FACE_MODELS') else None
 
 def wanted_file(path, size):
+    if CJK_FONT.search(path):
+        return True
     if path in TRIMMED_FONTS:
         return True
     if path.endswith('.hwx'):
