@@ -62,9 +62,9 @@ The data was damaged by a sudden power-off. Turn iPadOS off with its own slider.
 
 ## Using it
 
-### Apple Account, App Store and iCloud do not work
+### App Store does not work
 
-They need chips that only Apple devices have. Install apps with **TrollStore** and **Sileo**, which are already there.
+Signing in to an Apple Account works, but apps from the App Store are encrypted for Apple's chips. Install apps with **TrollStore** and **Sileo**, which are already there.
 
 ### Wi-Fi does not connect
 

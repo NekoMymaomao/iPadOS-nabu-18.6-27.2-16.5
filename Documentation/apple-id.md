@@ -1,6 +1,6 @@
 # Apple Account and the App Store
 
-**Not tested on the tablet yet.** Apple can lock an account that signs in from unsupported hardware: test with a spare one.
+**Signing in works on the tablet; the App Store still opens white after it.** Apple can lock an account that signs in from unsupported hardware: test with a spare one.
 
 ## What to expect
 

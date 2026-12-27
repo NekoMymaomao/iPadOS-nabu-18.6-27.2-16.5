@@ -21,7 +21,7 @@ It has to answer `nabu`. If it says anything else, stop here.
 
 ## 3. Know what does not work
 
-There is no Apple Account, App Store, iCloud, iMessage or notifications from Apple. Apps are installed with Sileo and TrollStore. See the [full list](status.md).
+Signing in to an Apple Account works, but App Store apps, iMessage and notifications from Apple do not. Apps are installed with Sileo and TrollStore. See the [full list](status.md).
 
 ## 4. Keep these in mind
 

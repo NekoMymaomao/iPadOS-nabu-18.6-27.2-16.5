@@ -4,7 +4,7 @@
 
 iPadOS 27.2 (`24B119`) on the Xiaomi Pad 5. ✅ works · ⚠️ works in part · ❌ does not work.
 
-**70 features: 53 ✅ works · 10 ⚠️ partial · 7 ❌ not working**
+**73 features: 54 ✅ works · 11 ⚠️ partial · 8 ❌ not working**
 
 | Category | ✅ | ⚠️ | ❌ |
 |---|:-:|:-:|:-:|
@@ -16,7 +16,7 @@ iPadOS 27.2 (`24B119`) on the Xiaomi Pad 5. ✅ works · ⚠️ works in part ·
 | [Cameras](#-cameras) | 4 | 0 | 0 |
 | [Networking](#-networking) | 8 | 3 | 0 |
 | [Sensors](#-sensors) | 4 | 0 | 0 |
-| [System & Apps](#-system--apps) | 5 | 3 | 3 |
+| [System & Apps](#-system--apps) | 6 | 4 | 4 |
 
 ### 💾 Boot & Storage
 | Feature | | Notes |
@@ -120,6 +120,9 @@ iPadOS 27.2 (`24B119`) on the Xiaomi Pad 5. ✅ works · ⚠️ works in part ·
 | iPad Storage page in Settings | ⚠️ | Sizes of apps and their data |
 | Sileo + ElleKit | ✅ | |
 | TrollStore | ✅ | Permanent IPA sideloading |
-| Apple Account / iCloud / App Store / iMessage / FaceTime | ❌ | Needs SEP / FairPlay |
+| Notifications of the Clock, Reminders and other Apple apps | ✅ | |
+| Apple Account | ⚠️ | Signing in works; Apple can lock an account used on such hardware, so take a spare one; [details](../../Documentation/apple-id.md) |
+| App Store | ❌ | Opens white after signing in; its apps are encrypted with FairPlay and would not open |
+| iMessage / FaceTime | ❌ | Need a push certificate from Apple |
 | Push notifications (APNs) | ❌ | Needs SEP / FairPlay |
 | Siri / Dictation / Screen Time | ❌ | |
