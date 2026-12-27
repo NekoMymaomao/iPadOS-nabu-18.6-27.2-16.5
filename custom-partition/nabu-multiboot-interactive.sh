@@ -5,6 +5,45 @@
 # Everything (script, extracted tool, GPT backup) lives in /tmp tmpfs.
 set -eu
 
+show_help() {
+  cat <<'HELP'
+==================== 中文说明 ====================
+Nabu 多系统交互式分区工具（Xiaomi Pad 5 / nabu）
+
+用法：sh nabu-multiboot-interactive.sh [-h|-help]
+      DISK=/dev/block/sda sh nabu-multiboot-interactive.sh
+
+分区布局（4096 字节对齐）：
+  前 11 GiB 保留给 Android 底层分区（1..30 不动）
+  31 userdata      ：Android 数据，默认 60 GiB（可自定义）
+  32 hakios_system  ：固定 8 GiB
+  33 hakios_data    ：剩余全部空间
+
+运行方式：在 TWRP 或 Android root shell 下执行，需 root 权限。
+执行前会备份 GPT 到 /tmp/hakios-gpt-backup/，打印布局并等待 y 确认。
+参数 -h / -help：显示本中英说明后退出，不触碰磁盘。
+==================== English ====================
+Nabu interactive multiboot GPT tool (Xiaomi Pad 5 / nabu)
+
+Usage: sh nabu-multiboot-interactive.sh [-h|-help]
+       DISK=/dev/block/sda sh nabu-multiboot-interactive.sh
+
+Layout (4096-byte aligned):
+  First 11 GiB reserved for Android partitions (1..30 untouched)
+  31 userdata      : Android data, default 60 GiB (customizable)
+  32 hakios_system  : fixed 8 GiB
+  33 hakios_data    : all remaining space
+
+Run in TWRP or an Android root shell as root.
+GPT is backed up to /tmp/hakios-gpt-backup/, layout is printed, and y is required.
+-h / -help: print this Chinese/English help and exit without touching the disk.
+HELP
+}
+
+case "${1:-}" in
+  -h|-help) show_help; exit 0 ;;
+esac
+
 DISK=${DISK:-/dev/block/sda}
 SECTOR=4096
 MIB=1048576
