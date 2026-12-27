@@ -3,7 +3,7 @@
  * <system_bytes> hakios_system + remainder hakios_data layout.
  *
  * Usage: nabu-gpt-fix <disk> [userdata_bytes] [system_bytes]
- *        (defaults: 60 GiB userdata, 4980736000 bytes hakios_system)
+ *        (defaults: 60 GiB userdata, 8 GiB hakios_system)
  * The caller passes the exact Android userdata and hakios_system sizes in
  * bytes; the start is fixed at 11 GiB and hakios_data takes the rest of
  * last_usable. All values are 4096 B aligned.
@@ -89,7 +89,7 @@ int main(int argc, char **argv) {
     if (argc < 2 || argc > 4) { fprintf(stderr, "usage: nabu-gpt-fix <disk> [userdata_bytes] [system_bytes]\n"); return 64; }
     const char *disk = argv[1];
     uint64_t ud_size_b = (argc >= 3) ? strtoull(argv[2], NULL, 10) : 60 * GIB;
-    uint64_t sys_size_b = (argc >= 4) ? strtoull(argv[3], NULL, 10) : 4980736000ULL;
+    uint64_t sys_size_b = (argc >= 4) ? strtoull(argv[3], NULL, 10) : 8 * GIB;
     if (ud_size_b == 0 || ud_size_b % SEC || sys_size_b == 0 || sys_size_b % SEC) {
         fprintf(stderr, "ABORT: userdata and hakios_system sizes must be positive multiples of 4096 bytes\n"); return 1;
     }
