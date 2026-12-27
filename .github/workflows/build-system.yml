@@ -278,8 +278,7 @@ jobs:
           fi
           zstd --ultra -22 --long=27 -T0 --rm "$NABU_OUTPUT/system.img" -o "$NABU_OUTPUT/system.img.zst"
           zst_size=$(stat -c %s "$NABU_OUTPUT/system.img.zst")
-          printf 'system.img.zst size: %s bytes (%s GiB)
-' "$zst_size" "$(awk -v s="$zst_size" 'BEGIN { printf "%.2f", s / 1073741824 }')"
+          printf 'system.img.zst size: %s bytes (%s GiB)\n' "$zst_size" "$(awk -v s="$zst_size" 'BEGIN { printf "%.2f", s / 1073741824 }')"
           if [ "$zst_size" -ge 2147483648 ]; then
             echo "system.img.zst exceeds GitHub Releases 2 GiB single-asset limit; splitting into 1950 MiB parts"
             split -b 1950M -d "$NABU_OUTPUT/system.img.zst" "$NABU_OUTPUT/system.img.zst.part"
