@@ -15,6 +15,14 @@ on:
         description: Optional 16-hex-digit device identity seed for boot.img
         required: false
         default: ''
+      package_mode:
+        description: "Output package: dualboot (full system image + TWRP zip) or dsu (boot.img + DSU ramdisk only, NO system image)"
+        type: choice
+        options:
+          - dualboot
+          - dsu
+        required: true
+        default: dualboot
       release_tag:
         description: GitHub Release tag to upload outputs to (created if missing)
         required: false
@@ -223,6 +231,7 @@ jobs:
       - name: Pack boot image and compress system image
         env:
           IDENTITY_SEED: ${{ inputs.identity_seed }}
+          PACKAGE_MODE: ${{ inputs.package_mode || 'dualboot' }}
           LC_ALL: C
         run: |
           if [ -f firmware/nabu/uefi/SILICIUM_UEFI.fd ]; then
@@ -254,19 +263,26 @@ jobs:
             if [ "${#ZSTD_ARM64_ARGS[@]}" -eq 0 ]; then
               echo "::warning::Could not build static aarch64 zstd; hakios-nabu-twrp.zip will use recovery's built-in zstd"
             fi
-            bash tools/mk-twrp-zip.sh "${ZSTD_ARM64_ARGS[@]}" "$NABU_OUTPUT/boot.img" "$NABU_OUTPUT/hakios-nabu-twrp.zip"
+            if [ "$PACKAGE_MODE" = "dualboot" ]; then
+              bash tools/mk-twrp-zip.sh "${ZSTD_ARM64_ARGS[@]}" "$NABU_OUTPUT/boot.img" "$NABU_OUTPUT/hakios-nabu-twrp.zip"
+              bash tools/mk-twrp-zip.sh --restore "$NABU_OUTPUT/hakios-restore-android-twrp.zip"
+            fi
             rm -f "$RUNNER_TEMP/zstd-arm64"
-            bash tools/mk-twrp-zip.sh --restore "$NABU_OUTPUT/hakios-restore-android-twrp.zip"
           else
             echo "::warning::firmware/nabu/uefi/SILICIUM_UEFI.fd not found in build-inputs; skipping boot.img"
           fi
-          zstd --ultra -22 --long=27 -T0 --rm "$NABU_OUTPUT/system.img" -o "$NABU_OUTPUT/system.img.zst"
-          zst_size=$(stat -c %s "$NABU_OUTPUT/system.img.zst")
-          printf 'system.img.zst size: %s bytes (%s GiB)\n' "$zst_size" "$(awk -v s="$zst_size" 'BEGIN { printf "%.2f", s / 1073741824 }')"
-          if [ "$zst_size" -ge 2147483648 ]; then
-            echo "system.img.zst exceeds GitHub Releases 2 GiB single-asset limit; splitting into 1950 MiB parts"
-            split -b 1950M -d "$NABU_OUTPUT/system.img.zst" "$NABU_OUTPUT/system.img.zst.part"
-            rm -f "$NABU_OUTPUT/system.img.zst"
+          if [ "$PACKAGE_MODE" = "dualboot" ]; then
+            zstd --ultra -22 --long=27 -T0 --rm "$NABU_OUTPUT/system.img" -o "$NABU_OUTPUT/system.img.zst"
+            zst_size=$(stat -c %s "$NABU_OUTPUT/system.img.zst")
+            printf 'system.img.zst size: %s bytes (%s GiB)\n' "$zst_size" "$(awk -v s="$zst_size" 'BEGIN { printf "%.2f", s / 1073741824 }')"
+            if [ "$zst_size" -ge 2147483648 ]; then
+              echo "system.img.zst exceeds GitHub Releases 2 GiB single-asset limit; splitting into 1950 MiB parts"
+              split -b 1950M -d "$NABU_OUTPUT/system.img.zst" "$NABU_OUTPUT/system.img.zst.part"
+              rm -f "$NABU_OUTPUT/system.img.zst"
+            fi
+          else
+            echo "DSU package mode selected: skipping system.img compression and TWRP full-system zips (no system image shipped with DSU package)."
+            rm -f "$NABU_OUTPUT/system.img"
           fi
           (
             cd "$NABU_OUTPUT"
@@ -287,7 +303,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.release_tag || 'ipados-27.2-zh' }}
+          PACKAGE_MODE: ${{ inputs.package_mode || 'dualboot' }}
         run: |
+          mode_label="$([ "${PACKAGE_MODE:-dualboot}" = "dsu" ] && echo "DSU (no system image)" || echo "Dual-Boot (with system image)")"
           title="HakiOS — iPadOS 27.2 (24B119) for Xiaomi Pad 5"
           notes=$(cat <<'EOF'
           ## HakiOS — iPadOS 27.2 (`24B119`) for Xiaomi Pad 5 (`nabu`)
@@ -324,6 +342,7 @@ jobs:
           )
           new_draft=0
           if ! gh release view "$TAG" > /dev/null 2>&1; then
+            title="$title — $mode_label"
             gh release create "$TAG" --target "$GITHUB_SHA" --title "$title" --notes "$notes" --draft --prerelease --latest=false
             new_draft=1
           else
