@@ -4,19 +4,19 @@
 
 iPadOS 27.2 (`24B119`) on the Xiaomi Pad 5. ✅ works · ⚠️ works in part · ❌ does not work.
 
-**70 features: 51 ✅ works · 10 ⚠️ partial · 9 ❌ not working**
+**73 features: 54 ✅ works · 11 ⚠️ partial · 8 ❌ not working**
 
 | Category | ✅ | ⚠️ | ❌ |
 |---|:-:|:-:|:-:|
 | [Boot & Storage](#-boot--storage) | 8 | 0 | 1 |
-| [CPU, Thermal & Power](#-cpu-thermal--power) | 6 | 3 | 1 |
-| [Display & GPU](#-display--gpu) | 6 | 1 | 1 |
-| [Touch & Controls](#-touch--controls) | 6 | 0 | 1 |
+| [CPU, Thermal & Power](#-cpu-thermal--power) | 7 | 2 | 1 |
+| [Display & GPU](#-display--gpu) | 7 | 0 | 1 |
+| [Touch & Controls](#-touch--controls) | 6 | 1 | 0 |
 | [Audio & Video](#-audio--video) | 4 | 1 | 1 |
 | [Cameras](#-cameras) | 4 | 0 | 0 |
 | [Networking](#-networking) | 8 | 3 | 0 |
 | [Sensors](#-sensors) | 4 | 0 | 0 |
-| [System & Apps](#-system--apps) | 5 | 3 | 3 |
+| [System & Apps](#-system--apps) | 6 | 4 | 4 |
 
 ### 💾 Boot & Storage
 | Feature | | Notes |
@@ -42,7 +42,7 @@ iPadOS 27.2 (`24B119`) on the Xiaomi Pad 5. ✅ works · ⚠️ works in part ·
 | QC charging | ⚠️ | 9 V / 2 A, back to 5 V when the charger cannot hold it; confirmed with the 67 W Xiaomi charger (QC 3), not with every other |
 | 33 W direct charging (`LN8000`) | ❌ | Needs a PPS charger and is untested |
 | Screen-off sleep | ✅ | −43…−70 mA, 95 ms wake |
-| Low Power Mode | ⚠️ | Lower CPU and GPU limits, yellow battery; works on 18.6.2, not tried on 27.2 yet |
+| Low Power Mode | ✅ | Lower CPU and GPU limits, yellow battery |
 | Deep S3 suspend | ⚠️ | PSCI standby, DDR floor, paused sensors and Wi-Fi power save while dark; overnight drain not measured yet |
 
 ### 🖥️ Display & GPU
@@ -52,7 +52,7 @@ iPadOS 27.2 (`24B119`) on the Xiaomi Pad 5. ✅ works · ⚠️ works in part ·
 | Brightness & auto-brightness | ✅ | `tcs3701` ALS |
 | Adreno 640 Metal (`HakiosMetal`) | ✅ | UBWC, shader cache |
 | Screenshots | ✅ | Saved to Photos |
-| Screen recording | ⚠️ | Add it in Control Center. H.264 on the hardware encoder, saved to Photos; works on 18.6.2, not tried on 27.2 yet |
+| Screen recording | ✅ | Add it in Control Center. 1600×2560 H.264 on the hardware encoder, saved to Photos |
 | Auto-rotation | ✅ | All 4 orientations |
 | Night Shift | ✅ | Hardware DSPP PCC |
 | AirPlay / Sidecar | ❌ | Needs AWDL / Continuity |
@@ -66,7 +66,7 @@ iPadOS 27.2 (`24B119`) on the Xiaomi Pad 5. ✅ works · ⚠️ works in part ·
 | On-screen keyboard | ✅ | Shows whenever no keyboard cover is attached |
 | Pogo-pin keyboard cover | ✅ | `xiaomi_kb`; Caps Lock LED awaiting verification |
 | External BT / USB keyboards & mice | ✅ | USB keyboards through hubs, consumer keys, re-plug recovery; mice untested |
-| Smart Pen / Apple Pencil | ❌ | |
+| Smart Pen as an Apple Pencil | ⚠️ | Pens of the WGP protocol, pressure and tilt; a Dell PN7522W was tried on 18.6.2, no other and none on 27.2 |
 
 ### 🔊 Audio & Video
 | Feature | | Notes |
@@ -115,11 +115,14 @@ iPadOS 27.2 (`24B119`) on the Xiaomi Pad 5. ✅ works · ⚠️ works in part ·
 | SpringBoard, Dock, Control Center, widgets | ✅ | |
 | Multitasking | ✅ | Split View, Slide Over |
 | Stock apps | ✅ | |
-| Passcode | ⚠️ | Asked at the lock screen and in Settings; it does not encrypt the data; works on 18.6.2, not tried on 27.2 yet |
-| Unlock with Front Camera | ⚠️ | Settings → Passcode; an ordinary camera, so a good photo may pass; needs a build with `--face-unlock`; works on 18.6.2, not tried on 27.2 yet |
-| iPad Storage page in Settings | ⚠️ | Sizes of apps and their data; works on 18.6.2, not tried on 27.2 yet |
+| Passcode | ⚠️ | Asked at the lock screen and in Settings; it does not encrypt the data |
+| Unlock with Front Camera | ⚠️ | Settings → Passcode; an ordinary camera, so a good photo may pass; needs a build with `--face-unlock` |
+| iPad Storage page in Settings | ⚠️ | Sizes of apps and their data |
 | Sileo + ElleKit | ✅ | |
 | TrollStore | ✅ | Permanent IPA sideloading |
-| Apple Account / iCloud / App Store / iMessage / FaceTime | ❌ | Needs SEP / FairPlay |
+| Notifications of the Clock, Reminders and other Apple apps | ✅ | |
+| Apple Account | ⚠️ | Signing in works; Apple can lock an account used on such hardware, so take a spare one; [details](../../Documentation/apple-id.md) |
+| App Store | ❌ | Opens white after signing in; its apps are encrypted with FairPlay and would not open |
+| iMessage / FaceTime | ❌ | Need a push certificate from Apple |
 | Push notifications (APNs) | ❌ | Needs SEP / FairPlay |
 | Siri / Dictation / Screen Time | ❌ | |

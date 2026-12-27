@@ -18,6 +18,17 @@ HakiOS runs iPadOS 27.2 on the Xiaomi Pad 5 (`nabu`): not an emulator or a launc
 > [!NOTE]
 > Follow the guides here rather than videos: videos go out of date quickly.
 
+## What works
+
+- **Every day:** touch, 120 Hz screen, sound, cameras, Wi-Fi, Bluetooth, sensors, keyboard cover
+- **System:** apps on Adreno 640 through Metal, multitasking, passcode, unlocking with the front camera, screen recording
+- **Apps:** Sileo with ElleKit and TrollStore are already there
+- **Apple Account:** signing in works. Apps from the App Store do not open, they are encrypted for Apple's hardware
+- **Charging:** USB-PD and Quick Charge at 9 V
+- **Not yet:** iMessage, FaceTime, notifications from Apple's servers, Siri
+
+The [full list](guide/English/status.md) says what is only partly done.
+
 ## Get started
 
 - [**`📖 Read this first`**](guide/English/important.md)

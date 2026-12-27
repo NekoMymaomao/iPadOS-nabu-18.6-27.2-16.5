@@ -1784,6 +1784,25 @@ venus_vt_can_accept_format(void *decoder, CMVideoFormatDescriptionRef newFormat)
 	return ok;
 }
 
+static void
+venus_vt_wait_pending(struct HakiosVenusDecoder *dec)
+{
+	unsigned timeouts = 0;
+
+	for (unsigned i = 0; i < 64 && dec->pending_count > 0 && dec->fd >= 0 && !dec->invalidated; i++) {
+		bool eos = false, timed_out = false;
+
+		if (venus_vt_dequeue_one(dec, 200, &eos, &timed_out) != noErr || eos) {
+			return;
+		}
+		if (!timed_out) {
+			timeouts = 0;
+		} else if (++timeouts >= 2) {
+			return;
+		}
+	}
+}
+
 static OSStatus
 venus_vt_finish_delayed_frames(void *decoder)
 {
@@ -1811,36 +1830,26 @@ venus_vt_finish_delayed_frames(void *decoder)
 			pthread_cond_wait(&dec->dq_idle_cond, &dec->lock);
 		}
 	}
-	if (dec->fd >= 0) {
+	/*
+	 * Frames come out in decoding order, so nothing is held back and waiting is enough. The next frame need not be
+	 * a key frame (Photos asks for this after the first one): draining and flushing would forget what it refers to.
+	 */
+	venus_vt_wait_pending(dec);
+	if (dec->pending_count > 0 && dec->fd >= 0 && !dec->invalidated) {
 		if (venus_ioctl(dec->fd, VENUS_IOC_DRAIN, NULL) < 0) {
 			venus_vt_close_fd(dec);
 		} else {
-			unsigned timeouts = 0;
-			for (unsigned i = 0; i < 64 && dec->pending_count > 0 && dec->fd >= 0 && !dec->invalidated; i++) {
-				bool eos = false;
-				bool timed_out = false;
-				OSStatus status = venus_vt_dequeue_one(dec, 200, &eos, &timed_out);
-				if (status != noErr || eos) {
-					break;
-				}
-				if (timed_out) {
-					if (++timeouts >= 2) {
-						break;
-					}
-				} else {
-					timeouts = 0;
-				}
+			venus_vt_wait_pending(dec);
+		}
+		if (dec->fd >= 0 && !dec->invalidated) {
+			if (venus_ioctl(dec->fd, VENUS_IOC_FLUSH, NULL) < 0) {
+				venus_vt_close_fd(dec);
+			} else {
+				dec->sent_config = false;
 			}
 		}
 	}
 	venus_vt_pending_drain(dec, noErr, kVTDecodeInfo_FrameDropped);
-	if (dec->fd >= 0 && !dec->invalidated) {
-		if (venus_ioctl(dec->fd, VENUS_IOC_FLUSH, NULL) < 0) {
-			venus_vt_close_fd(dec);
-		} else {
-			dec->sent_config = false;
-		}
-	}
 	if (dec->dq_started) {
 		dec->dq_pause = false;
 		pthread_cond_broadcast(&dec->dq_cond);
@@ -3587,18 +3596,25 @@ HakiosVTRegisterVenusEncoder(void)
 		id_key && *id_key ? *id_key : CFSTR("EncoderID"),
 		name_key && *name_key ? *name_key : CFSTR("EncoderName"),
 		hardware_key && *hardware_key ? *hardware_key : CFSTR("IsHardwareAccelerated"),
+		CFSTR("VTRating"),
 	};
+	/* above Apple's own on the processor: 27 takes the highest */
+	const int32_t rating = 10000;
+	CFNumberRef rating_number = CFNumberCreate(kCFAllocatorDefault, kCFNumberSInt32Type, &rating);
 	const void *values[] = {
 		CFSTR("com.hakios.videotoolbox.videoencoder.venus"),
 		CFSTR("Qualcomm Venus HW Video Encoder"),
 		kCFBooleanTrue,
+		rating_number,
 	};
-	CFDictionaryRef info = CFDictionaryCreate(kCFAllocatorDefault, keys, values, 3,
+	CFDictionaryRef info = CFDictionaryCreate(kCFAllocatorDefault, keys, values, 4,
 	    &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
 	if (!info) {
+		CFRelease(rating_number);
 		return;
 	}
 	OSStatus result = register_encoder('avc1', info, (void *)(uintptr_t)HakiosVenusEncoder_CreateInstance);
 	venus_vt_say("encoder registered for avc1 (%d)\n", (int)result);
 	CFRelease(info);
+	CFRelease(rating_number);
 }

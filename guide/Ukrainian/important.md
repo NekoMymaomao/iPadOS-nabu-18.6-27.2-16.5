@@ -21,7 +21,7 @@ adb shell getprop ro.product.device
 
 ## 3. Що не працює
 
-Немає облікового запису Apple, App Store, iCloud, iMessage і сповіщень від Apple. Програми встановлюються через Sileo і TrollStore. Дивіться [повний список](../English/status.md) (англійською).
+Вхід в обліковий запис Apple працює, але програм з App Store, iMessage і сповіщень від Apple немає. Програми встановлюються через Sileo і TrollStore. Дивіться [повний список](../English/status.md) (англійською).
 
 ## 4. Що варто пам'ятати
 

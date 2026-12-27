@@ -168,6 +168,8 @@ cat >> "$T/etc/inject.conf" <<'CONF'
 CONF
 if [ "$BOARD" = nabu ]; then
 	echo "/hakios/lib/libhakios-autojoin.dylib SpringBoard wifid" >> "$T/etc/inject.conf"
+	echo "/hakios/lib/libhakios-notifications.dylib SpringBoard" >> "$T/etc/inject.conf"
+	echo "/hakios/lib/libhakios-vpn.dylib nehelper" >> "$T/etc/inject.conf"
 	echo "/hakios/lib/libhakios-identity.dylib Preferences" >> "$T/etc/inject.conf"
 	echo "/hakios/lib/libhakios-wifi-settings.dylib Preferences" >> "$T/etc/inject.conf"
 	echo "/hakios/lib/libhakios-bt-address.dylib bluetoothd" >> "$T/etc/inject.conf"
@@ -233,6 +235,16 @@ if [ "$BOARD" = nabu ] && [ -f "$BT_HAL_SRC/BTAudioHALPlugin" ]; then
 		cp "$BT_HAL_SRC/SpatialAudio.loctable" "$T/lib/HAL/BTAudioHALPlugin.driver/SpatialAudio.loctable"
 	fi
 fi
+# the notification settings of Apple's own programs, left out of the system partition (notification_bundles.c)
+UN=System/Library/UserNotifications/Bundles
+for b in "$IOS/rootfs/$UN"/*.bundle; do
+	n=${b##*/}
+	[ -f "$b/Info.plist" ] && [ ! -e "$IOS/image-tree-ipad/$UN/$n" ] || continue
+	mkdir -p "$T/lib/UserNotifications/Bundles/$n"
+	find "$b" -maxdepth 1 -type f \( -name '*.plist' -o -name '*.loctable' -o -name '*.png' -o -name Assets.car \) \
+		-size -400k -exec cp {} "$T/lib/UserNotifications/Bundles/$n/" \;
+done
+echo "  notification bundles: $(find "$T/lib/UserNotifications" -name Info.plist 2>/dev/null | wc -l)"
 if [ -f "$OBJ/HakiosMetal" ]; then
 	mkdir -p "$T/lib/HakiosMetal.bundle"
 	cp "$OBJ/HakiosMetal" "$T/lib/HakiosMetal.bundle/HakiosMetal"
@@ -426,6 +438,14 @@ with open(sys.argv[1], 'wb') as f:
     plistlib.dump(manifest, f, fmt=plistlib.FMT_BINARY)
 PY
 printf 'd\t700\t0\t0\t/private/var/keybags\nf\t600\t0\t0\t/private/var/keybags/persona.kb\t/var/keybags/persona.kb\n' >> $T/etc/var.skel
+# nehelper asks LocalAuthentication to save a VPN configuration; this tablet has no passcode
+# (libhakios-passcode: "passcode not set") and no SEP, so the prompt can never be satisfied.
+# ne_vpn_compat opts the guard in (AppleAuthStoreCompat PART 7): nehelper then skips the
+# impossible prompt, as a passcode-less real iPad does. Seeded here for a fresh data volume;
+# an existing one skips var.skel's copy (init: "existing data") and gets it from rc.jobs below.
+mkdir -p $T/var/db/unixnu-auth
+printf '1\n' > $T/var/db/unixnu-auth/ne_vpn_compat
+printf 'd\t755\t0\t0\t/private/var/db/unixnu-auth\nf\t644\t0\t0\t/private/var/db/unixnu-auth/ne_vpn_compat\t/var/db/unixnu-auth/ne_vpn_compat\n' >> $T/etc/var.skel
 # HakiOS: dmd (Duet metrics) floods the console with CoreData "Failed to create file; code=2"
 # because /private/var/mobile/Library/dmd/Policies is missing on our memory-fs /private/var.
 # Pre-create it so the log stays readable (diagnostics). Harmless if dmd is idle.
@@ -472,9 +492,9 @@ echo "/hakios/lib/libhakios-venus-vt.dylib videocodecd mediaserverd cameracaptur
 if [ "$APPLE_ID" = 1 ]; then
 	# iauth where somebody signs in, buys and downloads; unixnu's guards in the daemons that iauth leaves alone
 	echo "/hakios/lib/libhakios-iauth.dylib mobileactivationd akd accountsd appleaccountd Preferences ind familycircled cdpd identityservicesd AppStore appstored itunesstored amsaccountsd amsengagementd storekitd jetpackassetd" >> "$T/etc/inject.conf"
-	echo "/hakios/lib/libhakios-appleauth.dylib cloudd apsd bird cloudphotod photolibraryd dataaccessd calaccessd com.apple.sbd ProtectedCloudKeySyncing ckdiscretionaryd fileproviderd Passwords itunescloudd amsondevicestoraged adprivacyd promotedcontentd absd passd" >> "$T/etc/inject.conf"
+	echo "/hakios/lib/libhakios-appleauth.dylib cloudd apsd bird cloudphotod photolibraryd dataaccessd calaccessd com.apple.sbd ProtectedCloudKeySyncing ckdiscretionaryd fileproviderd Passwords itunescloudd amsondevicestoraged adprivacyd promotedcontentd absd passd nehelper" >> "$T/etc/inject.conf"
 elif [ "$APPLE_ID" = unixnu ]; then
-	echo "/hakios/lib/libhakios-appleauth.dylib mobileactivationd akd accountsd appleaccountd Preferences ind familycircled cdpd cloudd bird cloudphotod photolibraryd dataaccessd calaccessd com.apple.sbd ProtectedCloudKeySyncing ckdiscretionaryd fileproviderd identityservicesd apsd Passwords AppStore appstored itunesstored amsaccountsd amsengagementd storekitd jetpackassetd itunescloudd amsondevicestoraged adprivacyd promotedcontentd absd passd" >> "$T/etc/inject.conf"
+	echo "/hakios/lib/libhakios-appleauth.dylib mobileactivationd akd accountsd appleaccountd Preferences ind familycircled cdpd cloudd bird cloudphotod photolibraryd dataaccessd calaccessd com.apple.sbd ProtectedCloudKeySyncing ckdiscretionaryd fileproviderd identityservicesd apsd Passwords AppStore appstored itunesstored amsaccountsd amsengagementd storekitd jetpackassetd itunescloudd amsondevicestoraged adprivacyd promotedcontentd absd passd nehelper" >> "$T/etc/inject.conf"
 elif [ -n "${STOREFRONT:-}" ]; then
 	if [ -n "${STORE_FROM_VAR:-}" ]; then
 		mkdir -p $T/var/hakios
@@ -572,6 +592,17 @@ cat > $T/etc/rc.jobs <<'EOF'
 /hakios/bin/net_test usbnet
 EOF
 fi
+# nehelper asks LocalAuthentication to save a VPN configuration; there is no SEP here, so the
+# prompt can never be satisfied (measured: permission denied with and without a passcode).
+# ne_vpn_compat opts the guard in (AppleAuthStoreCompat PART 7/7b). A data volume seeded before
+# this file existed skips var.skel's copy (init: "existing data"), so write it at every boot.
+# init's rc.jobs runner has no ">" redirect (only ">>", which would grow the file to "11").
+cat >> $T/etc/rc.jobs <<'EOF'
+# VPN guard opt-in flag for nehelper (AppleAuthStoreCompat PART 7/7b)
+/bin/mkdir -p /private/var/db/unixnu-auth
+/bin/cp /hakios/var/db/unixnu-auth/ne_vpn_compat /private/var/db/unixnu-auth/ne_vpn_compat
+/bin/chmod 644 /private/var/db/unixnu-auth/ne_vpn_compat
+EOF
 # (debug only, uncommitted) HAKIOS_DEBUG_SSH=1 with HAKIOS_SSH_DIR: a dropbear on en0:22 for diagnosing, keys from that dir
 if [ "${HAKIOS_DEBUG_SSH:-0}" = 1 ] && [ -n "${HAKIOS_SSH_DIR:-}" ]; then
 	mkdir -p "$T/etc/ssh"
