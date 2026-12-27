@@ -16,6 +16,6 @@ chmod 755 /tmp/nabu.sh
 sh /tmp/nabu.sh
 ```
 
-默认 `userdata` 60 GiB、`hakios_system` 10 GiB，`hakios_data` 占用剩余空间；写入前会备份 GPT 到 `/tmp/hakios-gpt-backup/`，需要确认 `y` 才写。
+默认 `userdata` 60 GiB，`hakios_system` 固定 8 GiB（不再询问），`hakios_data` 占用剩余空间；写入前会备份 GPT 到 `/tmp/hakios-gpt-backup/`，需要确认 `y` 才写。
 
 > 注意：这套脚本使用 27.2 / 18.6.2 的 `hakios_system` / `hakios_data` 分区布局，不是 16.5 的 45 GiB `nabu_system` 布局。
