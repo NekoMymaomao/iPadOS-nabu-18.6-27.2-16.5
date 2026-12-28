@@ -18,6 +18,7 @@ import struct
 import subprocess
 import tempfile
 from pathlib import Path
+import subprocess
 
 
 def apfs_containers(path: Path):
@@ -55,6 +56,24 @@ def extract_apfs(image: Path, out: Path) -> None:
                            stdout=subprocess.DEVNULL, stderr=err)
     if p.returncode:
         raise SystemExit(f"7z failed for {image}; log: {log}")
+
+
+def decompress_tree(tree: Path, work: Path) -> None:
+    """7z leaves decmpfs-compressed files as *:com.apple.decmpfs; decompress them."""
+    root = Path(__file__).resolve().parents[2]
+    unzbm = work / "unzbm"
+    if not unzbm.exists():
+        src = root / "kernel/deps/build/lzbitmap"
+        cc = shutil.which("cc") or shutil.which("gcc")
+        if not cc:
+            raise SystemExit("cc/gcc is required to build unzbm")
+        subprocess.run([cc, "-O2", "-w", "-o", str(unzbm), str(src / "unzbm.c"), str(src / "libzbitmap.c")], check=True)
+    files = [p for p in tree.rglob("*") if p.is_file() and p.name.endswith(":com.apple.decmpfs")]
+    for p in files:
+        subprocess.run([str(unzbm), str(p)], check=True)
+    left = [p for p in tree.rglob("*") if ":com.apple." in p.name]
+    if left:
+        raise SystemExit(f"{len(left)} compressed files remain in {tree}")
 
 
 def merge_tree(src: Path, dst: Path) -> None:
@@ -109,6 +128,7 @@ def main() -> int:
         shutil.rmtree(os_tree)
     print("extracting 16.5 OS...", flush=True)
     extract_apfs(args.os, os_tree)
+    decompress_tree(os_tree, args.work)
     merge_tree(os_tree, root)
 
     # 2. 16.5 SystemOS cryptex
@@ -117,6 +137,7 @@ def main() -> int:
         shutil.rmtree(sys_tree)
     print("extracting 16.5 SystemOS...", flush=True)
     extract_apfs(args.systemos, sys_tree)
+    decompress_tree(sys_tree, args.work)
     cryptex = root / "System" / "Cryptexes" / "OS"
     cryptex.mkdir(parents=True, exist_ok=True)
     merge_tree(sys_tree, cryptex)
@@ -134,6 +155,7 @@ def main() -> int:
             shutil.rmtree(tree)
         print(f"extracting bootstrap container {index}...", flush=True)
         extract_apfs(slice_path, tree)
+        decompress_tree(tree, args.work)
         if index == len(containers) - 1:
             # AppCryptex
             app = root / "System" / "Cryptexes" / "App"
