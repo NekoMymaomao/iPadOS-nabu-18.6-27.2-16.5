@@ -49,6 +49,10 @@ UEFI-NABU.img
 4. **BootShim/菜单**：在 27.2 的 BootShim/UEFI 上增加 Android/Recovery/iPadOS 三项，并修补 boot 分区。
 5. **分区**：27.2 的 `hakios_system`/`hakios_data` 布局；`hakios_system` 大小可调，按 16.5 系统镜像实际大小计算。
 
+## 迁移路线
+
+见 [MIGRATION.md](MIGRATION.md)：从 27.2 的 xnu 基线开始，逐项搬 HakiOS UEFI/loader/kernel/驱动/用户态，保留回退。
+
 ## 当前状态
 
 - 分支：`165-fusion`（从 `27.2` 拉出）
