@@ -54,8 +54,36 @@ def extract_apfs(image: Path, out: Path) -> None:
     with log.open("wb") as err:
         p = subprocess.run(["7z", "x", "-y", "-snl", str(image), "-o" + str(out)],
                            stdout=subprocess.DEVNULL, stderr=err)
-    if p.returncode:
+    text = log.read_text(errors="replace") if log.exists() else ""
+    errors = []
+    for line in text.splitlines():
+        if not line.startswith("ERROR"):
+            continue
+        if "link" in line and "was ignored" in line:
+            continue
+        if "Unsupported Method" in line:
+            continue
+        errors.append(line)
+    if p.returncode and errors:
         raise SystemExit(f"7z failed for {image}; log: {log}")
+    # 7z refuses symlinks that escape the extraction root; recreate them.
+    for line in text.splitlines():
+        if "was ignored" not in line or "link" not in line:
+            continue
+        try:
+            path, target = line.split("was ignored : ", 1)[1].rstrip("\n").split(" : ", 1)
+        except ValueError:
+            continue
+        place = out / path
+        if place.is_symlink() or place.exists():
+            if place.is_dir() and not place.is_symlink():
+                shutil.rmtree(place)
+            else:
+                place.unlink()
+        place.parent.mkdir(parents=True, exist_ok=True)
+        place.symlink_to(target)
+    if p.returncode and not errors:
+        print(f"7z: accepted ignored-link warnings for {image}", flush=True)
 
 
 def decompress_tree(tree: Path, work: Path) -> None:
@@ -99,10 +127,11 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--os", type=Path, required=True)
     ap.add_argument("--systemos", type=Path, required=True)
-    ap.add_argument("--bootstrap", type=Path, required=True)
+    ap.add_argument("--bootstrap", type=Path)
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--work", type=Path, default=Path("build/165-work"))
     ap.add_argument("--plan", action="store_true")
+    ap.add_argument("--consume-inputs", action="store_true", help="delete raw OS/SystemOS after extracting their trees")
     args = ap.parse_args()
 
     print("[mkimage16] S0 single-system builder")
@@ -122,47 +151,46 @@ def main() -> int:
         shutil.rmtree(root)
     root.mkdir(parents=True)
 
-    # 1. 16.5 OS root
-    os_tree = args.work / "os-tree"
-    if os_tree.exists():
-        shutil.rmtree(os_tree)
+    # 1. 16.5 OS root: extract directly into root to avoid a duplicate tree
     print("extracting 16.5 OS...", flush=True)
-    extract_apfs(args.os, os_tree)
-    decompress_tree(os_tree, args.work)
-    merge_tree(os_tree, root)
+    extract_apfs(args.os, root)
+    decompress_tree(root, args.work)
+    if args.consume_inputs:
+        args.os.unlink()
 
-    # 2. 16.5 SystemOS cryptex
-    sys_tree = args.work / "systemos-tree"
-    if sys_tree.exists():
-        shutil.rmtree(sys_tree)
-    print("extracting 16.5 SystemOS...", flush=True)
-    extract_apfs(args.systemos, sys_tree)
-    decompress_tree(sys_tree, args.work)
+    # 2. 16.5 SystemOS cryptex: extract directly under /System/Cryptexes/OS
     cryptex = root / "System" / "Cryptexes" / "OS"
     cryptex.mkdir(parents=True, exist_ok=True)
-    merge_tree(sys_tree, cryptex)
+    print("extracting 16.5 SystemOS...", flush=True)
+    extract_apfs(args.systemos, cryptex)
+    decompress_tree(cryptex, args.work)
+    if args.consume_inputs:
+        args.systemos.unlink()
 
-    # 3. 16.5 bootstrap overlay containers
-    containers = apfs_containers(args.bootstrap)
-    if not containers:
-        raise SystemExit("no APFS containers found in bootstrap")
-    for index, (start, size) in enumerate(containers):
-        slice_path = args.work / f"bootstrap-{index}.apfs"
-        data = args.bootstrap.read_bytes()[start:start + size]
-        slice_path.write_bytes(data)
-        tree = args.work / f"bootstrap-{index}-tree"
-        if tree.exists():
+    # 3. 16.5 bootstrap overlay containers (optional for S0 OS/SystemOS-only build)
+    containers = []
+    if args.bootstrap:
+        containers = apfs_containers(args.bootstrap)
+        if not containers:
+            raise SystemExit("no APFS containers found in bootstrap")
+        for index, (start, size) in enumerate(containers):
+            slice_path = args.work / f"bootstrap-{index}.apfs"
+            data = args.bootstrap.read_bytes()[start:start + size]
+            slice_path.write_bytes(data)
+            tree = args.work / f"bootstrap-{index}-tree"
+            if tree.exists():
+                shutil.rmtree(tree)
+            print(f"extracting bootstrap container {index}...", flush=True)
+            extract_apfs(slice_path, tree)
+            decompress_tree(tree, args.work)
+            if index == len(containers) - 1:
+                app = root / "System" / "Cryptexes" / "App"
+                app.mkdir(parents=True, exist_ok=True)
+                merge_tree(tree, app)
+            else:
+                merge_tree(tree, root)
             shutil.rmtree(tree)
-        print(f"extracting bootstrap container {index}...", flush=True)
-        extract_apfs(slice_path, tree)
-        decompress_tree(tree, args.work)
-        if index == len(containers) - 1:
-            # AppCryptex
-            app = root / "System" / "Cryptexes" / "App"
-            app.mkdir(parents=True, exist_ok=True)
-            merge_tree(tree, app)
-        else:
-            merge_tree(tree, root)
+            slice_path.unlink()
 
     # 4. single APFS System image
     mkapfs = Path(__file__).resolve().parents[2] / "tools" / "apfs" / "mkapfs.py"

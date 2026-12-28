@@ -1,0 +1,70 @@
+name: 16.5 Fusion — System Image
+
+on:
+  workflow_dispatch:
+    inputs:
+      bootstrap_url:
+        description: Optional URL to 16.5 bootstrap-install.apfs (Boot/NabuInit/App)
+        required: false
+        default: ''
+      bootstrap_sha256:
+        description: Optional SHA256 for bootstrap-install.apfs
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  system:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q p7zip-full zstd python3 curl ca-certificates
+      - name: Download and extract 16.5 IPSW
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/165"
+          ipsw="$RUNNER_TEMP/165/16.5-20F66.ipsw"
+          curl -fL --retry 3 -o "$ipsw" \
+            "https://updates.cdn-apple.com/2023SpringFCS/fullrestores/032-85273/20D959A6-6A24-4E16-886F-90178C266CF9/iPad_Pro_HFR_16.5_20F66_Restore.ipsw"
+          python3 165/tools/import_165.py --ipsw "$ipsw" --output build/165-inputs
+          rm -f "$ipsw"
+      - name: Optional 16.5 bootstrap
+        env:
+          BOOTSTRAP_URL: ${{ inputs.bootstrap_url }}
+          BOOTSTRAP_SHA256: ${{ inputs.bootstrap_sha256 }}
+        run: |
+          set -euo pipefail
+          if [ -n "$BOOTSTRAP_URL" ]; then
+            curl -fL --retry 3 -o build/165-inputs/bootstrap-install.apfs "$BOOTSTRAP_URL"
+            if [ -n "$BOOTSTRAP_SHA256" ]; then
+              printf '%s  %s\n' "$BOOTSTRAP_SHA256" build/165-inputs/bootstrap-install.apfs | sha256sum -c -
+            fi
+          else
+            echo "No bootstrap_url supplied: building OS/SystemOS-only S0 image."
+          fi
+      - name: Build single system image
+        run: |
+          set -euo pipefail
+          args=(--os build/165-inputs/20F66-OS.apfs \
+                --systemos build/165-inputs/20F66-SystemOS.apfs \
+                --output build/system16-ipad.apfs \
+                --consume-inputs)
+          if [ -f build/165-inputs/bootstrap-install.apfs ]; then
+            args+=(--bootstrap build/165-inputs/bootstrap-install.apfs)
+          fi
+          bash 165/scripts/build-system.sh "${args[@]}"
+      - name: Upload system image
+        uses: actions/upload-artifact@v4
+        with:
+          name: system16-ipad
+          path: |
+            build/system16-ipad.apfs
+            build/system16-build-report.json
+          if-no-files-found: error
+          retention-days: 7
