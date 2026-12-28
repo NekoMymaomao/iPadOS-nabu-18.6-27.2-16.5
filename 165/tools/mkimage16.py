@@ -86,6 +86,12 @@ def extract_apfs(image: Path, out: Path) -> None:
         print(f"7z: accepted ignored-link warnings for {image}", flush=True)
 
 
+def ensure_dir(path: Path) -> None:
+    if path.is_symlink() or path.is_file():
+        path.unlink()
+    path.mkdir(parents=True, exist_ok=True)
+
+
 def decompress_tree(tree: Path, work: Path) -> None:
     """7z leaves decmpfs-compressed files as *:com.apple.decmpfs; decompress them."""
     root = Path(__file__).resolve().parents[2]
@@ -160,7 +166,7 @@ def main() -> int:
 
     # 2. 16.5 SystemOS cryptex: extract directly under /System/Cryptexes/OS
     cryptex = root / "System" / "Cryptexes" / "OS"
-    cryptex.mkdir(parents=True, exist_ok=True)
+    ensure_dir(cryptex)
     print("extracting 16.5 SystemOS...", flush=True)
     extract_apfs(args.systemos, cryptex)
     decompress_tree(cryptex, args.work)
@@ -185,7 +191,7 @@ def main() -> int:
             decompress_tree(tree, args.work)
             if index == len(containers) - 1:
                 app = root / "System" / "Cryptexes" / "App"
-                app.mkdir(parents=True, exist_ok=True)
+                ensure_dir(app)
                 merge_tree(tree, app)
             else:
                 merge_tree(tree, root)
