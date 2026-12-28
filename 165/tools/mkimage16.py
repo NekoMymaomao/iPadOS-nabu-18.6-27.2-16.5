@@ -104,7 +104,23 @@ def decompress_tree(tree: Path, work: Path) -> None:
         subprocess.run([cc, "-O2", "-w", "-o", str(unzbm), str(src / "unzbm.c"), str(src / "libzbitmap.c")], check=True)
     files = [p for p in tree.rglob("*") if p.is_file() and p.name.endswith(":com.apple.decmpfs")]
     for p in files:
-        subprocess.run([str(unzbm), str(p)], check=True)
+        header = p.read_bytes()[:16]
+        kind = int.from_bytes(header[4:8], "little") if len(header) >= 8 else -1
+        size = int.from_bytes(header[8:16], "little") if len(header) >= 16 else -1
+        base = p.with_name(p.name[:-len(":com.apple.decmpfs")])
+        if kind == 14:
+            subprocess.run([str(unzbm), str(base)], check=True)
+            continue
+        # 7z already decompresses some types (e.g. zlib) and leaves the
+        # decmpfs attributes behind. Keep the decompressed file if its size
+        # matches the header; otherwise this type needs a real decoder.
+        if base.exists() and base.is_file() and base.stat().st_size == size:
+            for suffix in (":com.apple.decmpfs", ":com.apple.ResourceFork"):
+                attr = p.with_name(base.name + suffix)
+                if attr.exists():
+                    attr.unlink()
+            continue
+        raise SystemExit(f"unsupported decmpfs type {kind} for {base} (base exists={base.exists()})")
     left = [p for p in tree.rglob("*") if ":com.apple." in p.name]
     if left:
         raise SystemExit(f"{len(left)} compressed files remain in {tree}")
