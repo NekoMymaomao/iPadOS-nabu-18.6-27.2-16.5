@@ -143,7 +143,7 @@ def main() -> int:
         return 0
 
     for f in (args.os, args.systemos, args.bootstrap):
-        if not f.is_file():
+        if f is not None and not f.is_file():
             raise SystemExit(f"missing input: {f}")
     args.work.mkdir(parents=True, exist_ok=True)
     root = args.work / "system-tree"
