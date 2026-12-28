@@ -1,0 +1,29 @@
+{
+  "base": "27.2",
+  "target": {
+    "device": "nabu",
+    "os": "16.5",
+    "build": "20F66"
+  },
+  "outputs": {
+    "system_image": "build/system16-ipad.apfs",
+    "boot_image": "build/UEFI-NABU.img"
+  },
+  "system_contents": [
+    "16.5 OS",
+    "16.5 SystemOS",
+    "HakiOS userland/drivers",
+    "/fw firmware",
+    "ID001-r23 NabuInit overlay"
+  ],
+  "boot": {
+    "mode": "patched-boot",
+    "menu": ["Android", "Recovery", "iPadOS"],
+    "base": "27.2 UEFI/BootShim"
+  },
+  "partition": {
+    "layout": "27.2 style",
+    "hakios_system_gib": "auto",
+    "hakios_data": "rest"
+  }
+}
