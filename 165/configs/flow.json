@@ -18,8 +18,24 @@
   ],
   "boot": {
     "mode": "patched-boot",
-    "menu": ["Android", "Recovery", "iPadOS"],
-    "base": "27.2 UEFI/BootShim"
+    "base": "27.2 UEFI/BootShim",
+    "existing_menu": [
+      "HAKIOS",
+      "重置数据",
+      "充电",
+      "快速启动",
+      "关机",
+      "安卓"
+    ],
+    "add_menu": [
+      "Recovery"
+    ],
+    "preserve": [
+      "充电",
+      "xnuloader/快速启动",
+      "格式化 iPadOS/重置数据",
+      "HAKIOS 开机"
+    ]
   },
   "partition": {
     "layout": "27.2 style",

@@ -7,7 +7,7 @@
 | 阶段 | 保留的旧东西 | 搬入的 HakiOS 东西 | 验收 |
 |---|---|---|---|
 | S0 | 27.2 xnu + nabu 驱动 + UEFI | 16.5 系统内容（OS/SystemOS/ID overlay） | 16.5 能启动；性能/兼容性对比 16.5 基线 |
-| S1 | 27.2 内核/驱动 | HakiOS UEFI/BootShim + Android/Recovery/iPadOS 单 boot 菜单 | 菜单三项可进；Android/Recovery 原分区不受损 |
+| S1 | 27.2 内核/驱动 | 保留 HakiOS UEFI 现有菜单/功能，只新增 Recovery 选项 | Recovery 可进；原有 Android/HAKIOS/充电/xnuloader/格式化/关机不受损 |
 | S2 | 27.2 xnu 启动项 | HakiOS loader/kernel（先最小启动，保留 27.2 回退项） | HakiOS 内核能起 16.5 用户态；不能起就回退 |
 | S3 | 27.2 nabu 驱动 | 逐个搬 HakiOS 设备层驱动：CPU/thermal → 显示/触控 → UFS → GPU → 音频 → Wi-Fi/BT → USB/传感器 | 每个驱动单独测，不达基线不切 |
 | S4 | 27.2 系统镜像 | HakiOS userland + 16.5 系统融合为单一 `system16-ipad.apfs` | 单一 system 镜像可启动；ID overlay 不丢 |

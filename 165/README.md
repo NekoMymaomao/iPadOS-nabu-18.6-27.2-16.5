@@ -46,7 +46,7 @@ UEFI-NABU.img
 1. **系统镜像**：以 27.2 的 `mkimage26.py`/`root26-darwin.sh` 为骨架，改成 16.5 版本；输入 16.5 OS/SystemOS/ID overlay，输出单一 `system16-ipad.apfs`。
 2. **用户态/驱动**：27.2 的 HakiOS userland/驱动保留；16.5 需要的用户态/补丁按需移植，不把 16.5 原版 xnu 带回来。
 3. **内核兼容**：27.2 当前内核是 xnu-12377；16.5 系统是 20F66（xnu-8796 系）。先测试 27.2 内核启动 16.5 用户态；不兼容时只把 16.5 所需补丁移植进 27.2 内核，不恢复原版 16.5 xnu。
-4. **BootShim/菜单**：在 27.2 的 BootShim/UEFI 上增加 Android/Recovery/iPadOS 三项，并修补 boot 分区。
+4. **BootShim/菜单**：保留 27.2 现有 HakiOS UEFI 菜单和充电、xnuloader/快速启动、格式化 iPadOS/重置数据、HAKIOS 开机等功能，只新增一个 Recovery 选项；并修补 boot 分区。
 5. **分区**：27.2 的 `hakios_system`/`hakios_data` 布局；`hakios_system` 大小可调，按 16.5 系统镜像实际大小计算。
 
 ## 迁移路线
