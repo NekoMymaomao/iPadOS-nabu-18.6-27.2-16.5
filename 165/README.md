@@ -56,4 +56,6 @@ UEFI-NABU.img
 ## 当前状态
 
 - 分支：`165-fusion`（从 `27.2` 拉出）
-- 目前只有框架/说明；尚未改构建脚本、未产出镜像。
+- 已加 `165/scripts/import-165.sh`：Linux 下从 16.5 IPSW 提取 20F66-OS/SystemOS APFS。
+- 已加 `165/scripts/build-system.sh` + `165/tools/mkimage16.py`：S0 单一 system 镜像构建器（16.5 OS/SystemOS + 16.5 bootstrap 容器叠加）。
+- 尚未完成：实际 16.5 IPSW 输入、镜像构建测试、27.2 内核/16.5 用户态启动测试。

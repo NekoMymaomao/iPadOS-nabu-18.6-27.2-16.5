@@ -1,0 +1,21 @@
+{
+  "product": "iPad7,3",
+  "device_class": "j207ap",
+  "version": "16.5",
+  "build": "20F66",
+  "url": "https://updates.cdn-apple.com/2023SpringFCS/fullrestores/032-85273/20D959A6-6A24-4E16-886F-90178C266CF9/iPad_Pro_HFR_16.5_20F66_Restore.ipsw",
+  "total_bytes": 5590706243,
+  "buildmanifest_sha256": "71e9340a056cdf80dc47772572c0b4a781c36bdd4b50e500b6d40ed8cfb82214",
+  "files": [
+    {
+      "filename": "20F66-OS.apfs",
+      "bytes": 5091885056,
+      "sha256": "57318aff633bd363e9655ec480f7bfed0fc1865ea7d95ff73b7774608a1e51d3"
+    },
+    {
+      "filename": "20F66-SystemOS.apfs",
+      "bytes": 2665480192,
+      "sha256": "c154d02eabfb7a24935b48d4afa847c579d0d6326e67bc90c3f185fd53f436f2"
+    }
+  ]
+}
