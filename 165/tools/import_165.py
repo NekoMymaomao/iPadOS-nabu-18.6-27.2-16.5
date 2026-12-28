@@ -71,6 +71,8 @@ def main() -> int:
             raise SystemExit("missing unique Erase identity")
         ident = matches[0]["Manifest"]
         paths = {k: ident[k]["Info"]["Path"] for k in ("OS", "Cryptex1,SystemOS")}
+        if "DeviceTree" in ident:
+            paths["DeviceTree"] = ident["DeviceTree"]["Info"]["Path"]
 
         with tempfile.TemporaryDirectory(prefix="165-import-", dir=args.output) as td:
             tmp = Path(td)
@@ -79,6 +81,12 @@ def main() -> int:
             for key, dest in (("OS", os_dmg), ("Cryptex1,SystemOS", sys_raw)):
                 print(f"extracting {key}...", flush=True)
                 with z.open(paths[key]) as src, dest.open("wb") as out:
+                    while chunk := src.read(8 * 1024 * 1024):
+                        out.write(chunk)
+            if "DeviceTree" in paths:
+                dt = args.output / "DeviceTree.bin"
+                print("extracting DeviceTree...", flush=True)
+                with z.open(paths["DeviceTree"]) as src, dt.open("wb") as out:
                     while chunk := src.read(8 * 1024 * 1024):
                         out.write(chunk)
             print("unpacking OS APFS from UDIF...", flush=True)
@@ -102,6 +110,7 @@ def main() -> int:
             for name in targets
         ],
         "device_writes_performed": False,
+        "device_tree": str(args.output / "DeviceTree.bin") if (args.output / "DeviceTree.bin").exists() else None,
     }
     (args.output / "import-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(receipt, indent=2))
