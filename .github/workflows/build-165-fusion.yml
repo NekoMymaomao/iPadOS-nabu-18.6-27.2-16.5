@@ -2,6 +2,8 @@ name: 16.5 Fusion — System Image
 
 on:
   workflow_dispatch:
+  push:
+    branches: [165-fusion]
     inputs:
       bootstrap_url:
         description: Optional URL to 16.5 bootstrap-install.apfs (Boot/NabuInit/App)
